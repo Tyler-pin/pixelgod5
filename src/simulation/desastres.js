@@ -5,14 +5,21 @@
    ============================================================ */
 window.PG = window.PG || {};
 
+/* Petit effet visuel 3D si la vue 3D est active (pas d'effet en 2D) */
+PG.effet3D = function (nom, x, y, r, couleur) {
+  if (PG.Vue3D && PG.Vue3D.actif && PG.Vue3D.pret) PG.Vue3D.effetExplosion(x, y, r, couleur);
+};
+
 PG.DESASTRES = {
   foudre: { nom:'Foudre', fonction(m, x, y) {
+    PG.effet3D('eclair', x, y, 1, 0xbfd4ff);
     PG.allumerFeu(m, x, y);
     for (const c of m.creatures.slice())
       if ((c.x|0) === x && (c.y|0) === y && !PG.estImmune(c, 'feu'))
         PG.blesser(m, c, 120, 'foudre');
   }},
   meteorite: { nom:'Météorite', fonction(m, x, y, r = 6) {
+    PG.effet3D('explosion', x, y, r + 3, 0xff7030);
     const carte = m.carte;
     carte.peindreDisque(x, y, r, PG.T.lave);
     carte.peindreDisque(x, y, r + 2, PG.T.volcan);
@@ -117,6 +124,7 @@ PG.DESASTRES = {
 /* ---------- Destructions ---------- */
 PG.BOMBES = {
   bombe: { nom:'Bombe', fonction(m, x, y, r = 5) {
+    PG.effet3D('explosion', x, y, r, 0xffd060);
     PG.incendie(m, x, y, r);
     m.carte.peindreDisque(x, y, Math.max(1, r - 2), PG.T.sable);
     for (const c of m.creatures.slice())

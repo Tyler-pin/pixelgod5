@@ -1,12 +1,42 @@
 # PixelGod 🌍⚡
 
-**Simulateur de dieu en bac à sable, inspiré du genre « god simulator pixel ».**
-Façonnez un monde en pixels, y placez des peuples, déclenchez des désastres,
+**Simulateur de dieu en bac à sable — en vraie 3D.**
+Façonnez un monde en relief, y placez des peuples, regardez-les construire
+feux de camp, maisons, fermes, tours et châteaux, déclenchez des désastres,
 suivez la naissance et la chute de royaumes — directement dans votre navigateur.
 
-> Projet 100 % front-end (HTML5 + CSS + JavaScript, Canvas 2D).
-> Aucun serveur, aucune dépendance, aucune image externe : les sprites sont
-> générés en code. Sprites et noms 100 % originaux.
+> Projet 100 % front-end (HTML5 + CSS + JavaScript + WebGL via Three.js,
+> embarqué dans `game/lib/`). Aucun serveur, aucune installation, aucune
+> image externe : terrains, arbres, bâtiments et créatures sont générés en
+> code. Sprites et noms 100 % originaux.
+
+## 🏔️ Vue 3D (par défaut)
+
+- **Terrain en relief** : la carte d'altitude devient un terrain basse-polygone
+  lissé — vallées, collines, montagnes aux sommets enneigés, fosses océaniques.
+- **Eau animée** : shader avec vagues, reflets scintillants et transparence.
+- **Unités instanciées** : des centaines de créatures (11 gabarits 3D :
+  humanoïde, quadrupède, dragon, golem, crabe…) animées en quelques draw calls.
+- **Végétation** : forêts de feuillus, de résineux, palmiers, rochers —
+  jusqu'à 45 000 arbres instanciés, mis à jour quand les biomes évoluent.
+- **Ombres douces** du soleil directionnel, cycle jour/nuit, fenêtres des
+  villages éclairées la nuit.
+- **Météo** : pluie (rideau de gouttes) et orages : la foudre frappe le sol
+  et déclenche de vrais incendies qui se propagent.
+- **Netteté** : antialias + rendu haute résolution (devicePixelRatio),
+  aucun flou de mouvement, aucune profondeur de champ.
+
+### Caméra RTS 3D
+
+| Action | Contrôle |
+|---|---|
+| Tourner la caméra (360°) | Clic droit glissé |
+| Déplacer la vue | Clic milieu / Maj + glisser / ZQSD / WASD / flèches |
+| Zoomer (orbite → niveau de la rue) | Molette |
+| Basculer 3D ↔ Plan | Bouton **3D / Plan**, touches `V` ou `G` |
+
+Tous les pouvoirs divins fonctionnent en 3D : le clic est raycast sur le
+terrain (même sous l'eau).
 
 ## 🚀 Lancement
 
@@ -26,15 +56,11 @@ puis ouvrez <http://localhost:8000>.
 
 ## 🎮 Mode d'emploi
 
-### Vue Plan et vue Globe 3D 🌍
+### Vue Plan (2D) 🗺️
 
-Le bouton **🌍 Globe** (ou la touche `G`) bascule entre deux vues du même monde :
-
-- **Plan** : vue à plat précise, idéale pour peindre et éditer.
-- **Globe** : la planète en 3D — glissez pour la faire tourner, molette pour
-  zoomer, flèches ← → ↑ ↓ pour la rotation au clavier. Les créatures et
-  villages sont projetés sur le globe (face visible), et tous les outils
-  fonctionnent : le clic est raycast jusqu'à la surface de la planète.
+Le bouton **3D / Plan** bascule vers la vue à plat classique (Canvas 2D),
+pratique pour peindre vite et voir les frontières de royaumes. Les deux vues
+partagent le même monde en direct.
 
 | Action | Contrôle |
 |---|---|

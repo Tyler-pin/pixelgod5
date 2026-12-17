@@ -8,7 +8,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PixelGod — Simulateur de dieu en pixels</title>
+  <title>PixelGod — Simulateur de dieu en 3D</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -20,7 +20,7 @@
     <span id="barre-info">Chargement du monde…</span>
     <span class="boutons-haut">
       <button id="btn-pause" class="btn-haut" title="Pause / reprise (Espace)"><span data-ico="pause" data-ico-taille="16"></span><span class="txt">Pause</span></button>
-      <button id="btn-globe" class="btn-haut" title="Vue planète 3D (touche G)"><span data-ico="monde" data-ico-taille="16"></span><span class="txt">Globe</span></button>
+      <button id="btn-globe" class="btn-haut" title="Basculer vue 3D / vue Plan (touche V)"><span data-ico="monde" data-ico-taille="16"></span><span class="txt">3D / Plan</span></button>
       <button id="btn-inspecteur" class="btn-haut" title="Mode inspecteur (touche I)"><span data-ico="loupe" data-ico-taille="16"></span><span class="txt">Inspecteur</span></button>
       <button id="btn-stats" class="btn-haut" title="Statistiques en direct"><span data-ico="graphique" data-ico-taille="16"></span><span class="txt">Stats</span></button>
       <button id="btn-divins" class="btn-haut" title="Événements divins"><span data-ico="etoile" data-ico-taille="16"></span><span class="txt">Événements divins</span></button>
@@ -92,16 +92,17 @@
         <table class="table-stats">
           <tr><td><b>Clic gauche</b></td><td>Utiliser l'outil sélectionné (maintenir pour peindre)</td></tr>
           <tr><td><b>Clic sur un personnage</b></td><td>Ouvrir sa fiche : stats éditables, héros, téléportation, clonage…</td></tr>
-          <tr><td><b>Clic droit / milieu / Maj + glisser</b></td><td>Déplacer la vue (Plan) ou faire tourner le globe (Globe)</td></tr>
-          <tr><td><b>Molette</b></td><td>Zoomer (vers le curseur en Plan, sur la planète en Globe)</td></tr>
+          <tr><td><b>Clic droit glissé</b></td><td>Vue 3D : faire tourner la caméra (360°) — Vue plan : déplacer</td></tr>
+          <tr><td><b>Clic milieu / Maj + glisser</b></td><td>Déplacer la vue</td></tr>
+          <tr><td><b>Molette</b></td><td>Zoomer — de la vue orbitale jusqu'au niveau de la rue</td></tr>
         </table>
         <h3>Clavier</h3>
         <table class="table-stats">
           <tr><td><b>Espace</b></td><td>Pause / reprise</td></tr>
-          <tr><td><b>G</b></td><td>Basculer vue Globe 3D ↔ vue Plan</td></tr>
+          <tr><td><b>V ou G</b></td><td>Basculer vue 3D ↔ vue Plan</td></tr>
+          <tr><td><b>Z Q S D / W A S D / flèches</b></td><td>Déplacer la caméra (vue 3D) ou la vue (plan)</td></tr>
           <tr><td><b>I</b></td><td>Mode inspecteur (cliquer une créature, un village, un royaume, une tuile)</td></tr>
           <tr><td><b>+ / −</b></td><td>Accélérer / ralentir le temps (×1, ×2, ×5, ×50)</td></tr>
-          <tr><td><b>Flèches</b></td><td>Tourner le globe (mode Globe)</td></tr>
         </table>
         <h3>Bien commencer</h3>
         <p class="indice">1. Onglet <b>Créatures</b> (en bas, défilement horizontal) → cliquez le dessin d'une espèce → remplissez la fiche (PV, attaque, arme…) → validez → cliquez une terre ferme.<br>
@@ -134,13 +135,21 @@
   <script src="src/simulation/sauvegarde.js"></script>
 
   <!-- Moteur -->
+  <script src="game/lib/three.min.js"></script>
   <script src="game/moteur/sprites.js"></script>
   <script src="game/moteur/icones.js"></script>
   <script src="game/moteur/camera.js"></script>
   <script src="game/moteur/rendu.js"></script>
-  <script src="game/moteur/globe.js"></script>
   <script src="game/moteur/boucle.js"></script>
   <script src="game/moteur/entrees.js"></script>
+
+  <!-- Moteur 3D (terrain, unités et objets instanciés, météo) -->
+  <script src="game/moteur3d/vue3d.js"></script>
+  <script src="game/moteur3d/camera3d.js"></script>
+  <script src="game/moteur3d/terrain3d.js"></script>
+  <script src="game/moteur3d/objets3d.js"></script>
+  <script src="game/moteur3d/unites3d.js"></script>
+  <script src="game/moteur3d/meteo3d.js"></script>
 
   <!-- Interface -->
   <script src="src/ui/barre_outils.js"></script>

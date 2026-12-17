@@ -31,5 +31,7 @@ PG.initMinimap = function () {
     PG.camera.x = (e.clientX - r.left) / r.width * m.carte.l;
     PG.camera.y = (e.clientY - r.top) / r.height * m.carte.h;
     PG.camera.clamp(m.carte);
+    /* la caméra 3D suit la minimap aussi */
+    if (PG.camera3D) PG.camera3D.cibler(PG.camera.x, PG.camera.y);
   });
 };

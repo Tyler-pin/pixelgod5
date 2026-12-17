@@ -148,11 +148,13 @@ PG.tileMarchable = function (monde, x, y) {
   return false;
 };
 
-/* Déplacement avec évitement basique de l'eau pour les terrestres */
+/* Déplacement avec évitement basique de l'eau pour les terrestres.
+   Mémorise la direction (dirX/dirY) pour l'animation 3D. */
 PG.deplacerVers = function (monde, c, tx, ty, dt) {
   const dx = tx - c.x, dy = ty - c.y;
   const d = Math.hypot(dx, dy);
   if (d < 0.1) return true;
+  if (d > 0.01) { c.dirX = dx / d; c.dirY = dy / d; }
   const esp = PG.especeParId(c.esp);
   const aquatique = esp.habitats.every(h => PG.TERRAINS[PG.TERRAIN_PAR_ID[h]].eau);
   let nx = c.x + (dx / d) * c.vit * dt;
@@ -248,16 +250,46 @@ PG.pasCreature = function (monde, c, dt = 1) {
       return; }
   }
 
-  /* Citoyen : vit autour de son village, rapporte des ressources */
+  /* Citoyen : cycle de travail réaliste — va chercher la ressource
+     dont son village manque le plus (bois en forêt, pierre en
+     montagne, nourriture sur les terres fertiles) ou rejoint un
+     chantier pour aider à construire. */
   if (c.royaume >= 0 && c.village >= 0) {
     const v = monde.village(c.village);
     if (!v) { c.village = -1; c.royaume = -1; }
     else {
       const d = Math.hypot(v.x - c.x, v.y - c.y);
-      if (d > v.rayon + 6) { PG.deplacerVers(monde, c, v.x, v.y, dt); c.etat = 'retour'; return; }
-      if (PG.rng.chance(0.02)) { /* rapporte du bois/nourriture */
-        v.ressources.bois += 0.4; v.ressources.nourriture += 0.6;
-        c.etat = 'travail';
+      if (d > v.rayon + 14) { PG.deplacerVers(monde, c, v.x, v.y, dt); c.etat = 'retour'; return; }
+
+      /* choisit une tâche s'il n'en a pas (ou si elle est terminée) */
+      if (!c.tache && PG.rng.chance(0.08)) c.tache = PG.choisirTache(monde, c, v);
+
+      if (c.tache) {
+        const t = c.tache;
+        if (t.type === 'chantier') {
+          /* rejoint le bâtiment en construction et travaille dessus */
+          const b = t.bat;
+          if (!b || !v.batiments.includes(b) || b.avancement >= 1) { c.tache = null; }
+          else {
+            PG.deplacerVers(monde, c, b.x + 0.5, b.y + 0.5, dt);
+            c.etat = 'travail';
+            if (Math.hypot(b.x + 0.5 - c.x, b.y + 0.5 - c.y) < 1.6) b.aide = true; /* accélère le chantier */
+          }
+        } else {
+          /* collecte : se rend sur place, remplit sa réserve, rapporte */
+          if (PG.deplacerVers(monde, c, t.x, t.y, dt)) {
+            t.charge = (t.charge || 0) + dt * 0.5;
+            c.etat = 'travail';
+            if (t.charge >= 2) {
+              const gain = t.type === 'nourriture' ? 6 : 4;
+              v.ressources[t.type] = (v.ressources[t.type] || 0) + gain;
+              PG.donnerXp(c, 1);
+              c.tache = null;
+              c.cx = v.x; c.cy = v.y;
+            }
+          } else c.etat = 'travail';
+        }
+        if (c.tache) return;
       }
     }
   }
@@ -311,8 +343,39 @@ PG.pasCreature = function (monde, c, dt = 1) {
   }
 };
 
-/* Cherche une proie comestible (régime carnivore) */
-PG.trouverProie = function (monde, c, rayon) {
+/* Choisit la tâche d'un villageois : aider un chantier en priorité,
+   sinon collecter la ressource dont le village manque le plus. */
+PG.choisirTache = function (monde, c, v) {
+  /* 1) un chantier en cours ? */
+  const chantier = v.batiments.find(b => b.avancement !== undefined && b.avancement < 1);
+  if (chantier) return { type: 'chantier', bat: chantier };
+
+  /* 2) la ressource la plus basse (bois, pierre, nourriture) */
+  const R = v.ressources;
+  const besoins = [
+    { type: 'nourriture', besoin: R.nourriture },
+    { type: 'bois', besoin: R.bois },
+    { type: 'pierre', besoin: R.pierre }
+  ].sort((a, b) => a.besoin - b.besoin);
+
+  const carte = monde.carte;
+  const rayon = v.rayon + 12;
+  for (const b of besoins) {
+    const terrains = b.type === 'bois' ? [PG.T.foret, PG.T.bouleau, PG.T.jungle]
+      : b.type === 'pierre' ? [PG.T.montagne, PG.T.colline]
+        : [PG.T.plaine, PG.T.savane, PG.T.marais];
+    for (let essai = 0; essai < 14; essai++) {
+      const x = PG.clamp(v.x + PG.rng.int(-rayon, rayon), 0, carte.l - 1);
+      const y = PG.clamp(v.y + PG.rng.int(-rayon, rayon), 0, carte.h - 1);
+      const i = carte.idx(x, y);
+      if (terrains.includes(carte.terrain[i]) && PG.TERRAINS[carte.terrain[i]].marchable)
+        return { type: b.type, x: x + 0.5, y: y + 0.5, charge: 0 };
+    }
+  }
+  return null;
+};
+
+/* Cherche une proie comestible (régime carnivore) */PG.trouverProie = function (monde, c, rayon) {
   const esp = PG.especeParId(c.esp);
   let meilleur = null, bd = rayon * rayon;
   for (const o of monde.creatures) {

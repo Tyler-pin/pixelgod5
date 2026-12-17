@@ -588,6 +588,8 @@ PG.majBoutons = function () {
   }
   const btnInsp = document.getElementById('btn-inspecteur');
   if (btnInsp) btnInsp.classList.toggle('actif', PG.modeInspecteur);
+  const btn3d = document.getElementById('btn-globe');
+  if (btn3d) btn3d.classList.toggle('actif', !!(PG.Vue3D && PG.Vue3D.actif));
   document.querySelectorAll('.btn-vitesse').forEach(b =>
     b.classList.toggle('actif', +b.dataset.vitesse === PG.parametres.vitesse));
 };

@@ -95,6 +95,20 @@ PG.ouvrirParametres = function () {
   bascule('Cycle jour/nuit', 'jourNuit');
   bascule('Traces de pas dans le sable', 'empreintes');
 
+  /* ---------- Vue 3D ---------- */
+  corps.insertAdjacentHTML('beforeend', '<h3>Vue 3D</h3>');
+  select('Ombres douces', 'ombres', [['off', 'Désactivées (plus rapide)'], ['moyenne', 'Moyennes'], ['haute', 'Hautes (nettes)']]);
+  const lDpr = document.createElement('label');
+  lDpr.className = 'champ';
+  lDpr.innerHTML = `<span>Résolution (netteté) : <b id="val-dprMax">${P.dprMax}</b></span>`;
+  const inpDpr = document.createElement('input');
+  inpDpr.type = 'range'; inpDpr.min = 1; inpDpr.max = 3; inpDpr.step = 0.5; inpDpr.value = P.dprMax;
+  inpDpr.oninput = () => { P.dprMax = +inpDpr.value; lDpr.querySelector('b').textContent = inpDpr.value; if (PG.Vue3D.pret) PG.Vue3D.redimensionner(); };
+  lDpr.appendChild(inpDpr);
+  corps.appendChild(lDpr);
+  bascule('Pluie visible', 'pluie3D');
+  bascule('Vue 3D au démarrage', 'vue3D');
+
   corps.insertAdjacentHTML('beforeend', '<h3>Événements automatiques</h3>');
   for (const def of PG.DATA.evenements) {
     const conf = P.evenementsAuto[def.id] || (P.evenementsAuto[def.id] = { actif: def.actif, frequence: def.frequence });
@@ -209,7 +223,7 @@ PG.creerNouveauMonde = function (opts) {
     PG.Rendu.derniereCarte = null;
     PG.vueParDefaut();
     PG.Rendu._claimsSale = true;
-    if (PG.Globe.actif) PG.Globe.construireTexture(true);
+    PG.reconstruire3D();
     PG.notifier(`Monde ${carte.l}×${carte.h} créé — graine « ${carte.graine} ».`);
   }, 30);
 };
@@ -221,7 +235,7 @@ PG.chargerMonde = function (m) {
   PG.vueParDefaut();
   PG.Rendu._claimsSale = true;
   PG.Rendu.flushClaims(m.carte);
-  if (PG.Globe.actif) PG.Globe.construireTexture(true);
+  PG.reconstruire3D();
   PG.construireBarreOutils(document.getElementById('outils-liste'));
 };
 
@@ -276,6 +290,6 @@ PG.agrandirMonde = function () {
   PG.Rendu.derniereCarte = null;
   PG.Rendu._claimsSale = true;
   PG.vueParDefaut();
-  if (PG.Globe.actif) PG.Globe.construireTexture(true);
+  PG.reconstruire3D();
   PG.notifier(`Le monde s'étend désormais sur ${nl}×${nh} tuiles.`);
 };

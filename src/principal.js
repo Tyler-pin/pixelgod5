@@ -28,7 +28,7 @@ PG.demarrer = function () {
 
   PG.camera = new PG.Camera(canvas);
   PG.Rendu.init(canvas);
-  PG.entrees.init(canvas);
+  PG.entrees.init();
   PG.initMinimap();
   PG.construireBarreOutils(document.getElementById('outils-liste'));
   PG.decorerIcones(); /* insère les dessins pixel dans la barre supérieure et les modales */
@@ -112,8 +112,19 @@ PG.demarrer = function () {
   }
   PG.camera.zoom = 8;
 
-  /* bouton Globe 3D */
-  document.getElementById('btn-globe').onclick = () => PG.Globe.basculer();
+  /* Vue 3D par défaut : terrain en relief, unités instanciées,
+     caméra RTS posée sur le premier village */
+  if (PG.parametres.vue3D !== false) {
+    if (PG.Vue3D.activer()) {
+      if (premierVillage) {
+        PG.camera3D.cibler(premierVillage.x, premierVillage.y);
+        PG.camera3D.dist = PG.camera3D.cDist = 70;
+      }
+    }
+  }
+
+  /* bouton 3D / Plan */
+  document.getElementById('btn-globe').onclick = () => PG.Vue3D.basculer();
 
   /* bouton d'aide : liste des commandes */
   document.getElementById('btn-aide').onclick = () => {
@@ -122,7 +133,7 @@ PG.demarrer = function () {
 
   /* Lancement de la boucle de jeu */
   PG.Boucle.demarrer();
-  PG.notifier('Bienvenue dans PixelGod ! Bouton 🌍 Globe : vue planète 3D — bouton ❓ pour l\u2019aide.');
+  PG.notifier('Bienvenue dans PixelGod ! Vue 3D : clic droit = tourner, molette = zoomer, V = vue 2D — bouton ❓ pour l\u2019aide.');
   }, 50); /* fin du setTimeout de création du monde */
 };
 

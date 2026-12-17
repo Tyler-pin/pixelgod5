@@ -87,6 +87,9 @@ PG.Monde = class {
     this.tempReste = 0;      /* pas restants du modificateur */
     this.sablesMouvants = new Set(); /* tuiles de sables mouvants (déserts) */
     this.empreintes = [];    /* traces de pas {i, t} sur le sable, s'effacent */
+    this.meteo = 'clair';    /* clair / pluie / orage */
+    this.meteoReste = 150;   /* pas restants avant changement de temps */
+    this.eclairs = [];       /* impacts d'éclairs {x, y, ttl} pour la vue 3D */
   }
   annee() { return this.anneeDepart + Math.floor(this.tick / this.ticksParAn); }
   nouvelleId() { return this.prochainId++; }
@@ -111,6 +114,7 @@ PG.Monde = class {
     if (m.tempReste > 0) { m.tempReste--; if (m.tempReste === 0) m.tempModif = 0; }
 
     PG.propagerBiomes(m);
+    PG.pasMeteo(m);
     PG.pasFeu(m);
     /* Physique du terrain : eau qui coule, érosion, sable, fertilité… */
     if (PG.Physique) PG.Physique.pas(m);
@@ -144,6 +148,53 @@ PG.Monde = class {
       if (r && r.roi === c.id) { r.roi = -1; PG.elireRoi(this, r); }
     }
   }
+};
+
+/* ---------- Météo dynamique : clair / pluie / orage ----------
+   La pluie nourrit le sol (fertilité en hausse) et éteint des feux ;
+   les orages frappent des tuiles aléatoires de foudre, qui peuvent
+   déclencher des incendies réalistes qui se propagent. */
+PG.pasMeteo = function (monde) {
+  const carte = monde.carte;
+  if (--monde.meteoReste <= 0) {
+    const r = PG.rng.next();
+    if (PG.rng.chance(0.45)) { monde.meteo = 'clair'; monde.meteoReste = 400 + PG.rng.int(0, 500); }
+    else if (r < 0.75) { monde.meteo = 'pluie'; monde.meteoReste = 150 + PG.rng.int(0, 250); }
+    else { monde.meteo = 'orage'; monde.meteoReste = 80 + PG.rng.int(0, 140); }
+  }
+  if (monde.meteo === 'clair') return;
+
+  /* la pluie nourrit les sols cultivés (ressource naturelle qui se régénère) */
+  const gouttes = monde.meteo === 'orage' ? 60 : 90;
+  for (let n = 0; n < gouttes; n++) {
+    const x = (PG.rng.next() * carte.l) | 0, y = (PG.rng.next() * carte.h) | 0;
+    const i = carte.idx(x, y);
+    const def = PG.TERRAINS[carte.terrain[i]];
+    if (def.fertile > 0.2 && carte.fert[i] < 255) carte.fert[i] = Math.min(255, carte.fert[i] + 3);
+  }
+  /* la pluie éteint des incendies */
+  if (monde.feu.size && PG.rng.chance(0.3)) {
+    const cles = [...monde.feu.keys()];
+    for (let n = 0; n < Math.min(25, cles.length); n++) {
+      const k = cles[(PG.rng.next() * cles.length) | 0];
+      if (PG.rng.chance(0.6)) monde.feu.delete(k);
+    }
+  }
+  /* les orages frappent : la foudre peut allumer les arbres voisins */
+  if (monde.meteo === 'orage' && PG.rng.chance(0.05)) {
+    for (let essai = 0; essai < 8; essai++) {
+      const x = (PG.rng.next() * carte.l) | 0, y = (PG.rng.next() * carte.h) | 0;
+      if (PG.TERRAINS[carte.terrain[carte.idx(x, y)]].marchable) {
+        PG.DESASTRES.foudre.fonction(monde, x, y);
+        monde.eclairs.push({ x, y, ttl: 8 });
+        if (monde.eclairs.length > 12) monde.eclairs.shift();
+        break;
+      }
+    }
+  }
+  /* les impacts d'éclair s'effacent */
+  for (let i = monde.eclairs.length - 1; i >= 0; i--)
+    if (--monde.eclairs[i].ttl <= 0) monde.eclairs.splice(i, 1);
 };
 
 /* ---------- Propagation progressive des biomes ---------- */

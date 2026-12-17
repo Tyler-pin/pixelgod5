@@ -31,6 +31,11 @@ window.PG_DATA.parametres = {
   empreintes: true,        /* traces de pas dans le sable */
   tailleCreatures: 1,      /* taille globale des créatures (0.5 à 5) */
   qualite: 'moyenne',      /* qualité visuelle : faible / moyenne / elevee */
+  /* ---------- Vue 3D ---------- */
+  vue3D: true,             /* démarrer avec la vue 3D (V pour basculer) */
+  ombres: 'haute',         /* ombres douces : off / moyenne / haute */
+  pluie3D: true,           /* rideau de pluie visible */
+  dprMax: 2,               /* résolution max (devicePixelRatio) : netteté */
   /* Événements automatiques : {actif, frequence} copiés depuis events.js */
   evenementsAuto: {},
   /* Modificateurs climatiques temporaires (érés glaciaires, canicules) */

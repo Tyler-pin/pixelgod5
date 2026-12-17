@@ -10,6 +10,49 @@ window.PG = window.PG || {};
 PG.COULEURS_ROYAUME = ['#d03a3a','#3a6ad0','#d0a53a','#3ad07a','#a03ad0','#d03a9a',
   '#3ac0d0','#d06a3a','#7a3ad0','#5ad03a','#d03a5a','#3a3ad0','#8ad03a','#d0d03a'];
 
+/* ---------- Coûts de construction et capacité de logement ----------
+   Progression réaliste : feu de camp → tente → maison de bois →
+   ferme → maison de pierre → tour de guet → muraille → château. */
+PG.COUT_BATIMENT = {
+  feu_camp:      { bois: 4,  pierre: 0 },
+  tente:         { bois: 8,  pierre: 0 },
+  cabane:        { bois: 12, pierre: 0 },
+  maison_bois:   { bois: 20, pierre: 0 },
+  ferme:         { bois: 14, pierre: 2 },
+  maison_pierre: { bois: 6,  pierre: 20 },
+  tour:          { bois: 4,  pierre: 32 },
+  mur:           { bois: 0,  pierre: 10 },
+  chateau:       { bois: 40, pierre: 80 }
+};
+
+PG.CAPACITE_BATIMENT = {
+  feu_camp: 2, tente: 3, cabane: 4, maison_bois: 6, ferme: 0,
+  maison_pierre: 8, tour: 0, mur: 0, chateau: 12
+};
+
+/* Logement total d'un village (seuls les bâtiments achevés comptent) */
+PG.capaciteVillage = function (v) {
+  let cap = 0;
+  for (const b of v.batiments)
+    if ((b.avancement ?? 1) >= 1) cap += PG.CAPACITE_BATIMENT[b.type] || 0;
+  return cap;
+};
+
+/* Le niveau du village suit les bâtiments achevés :
+   1 campement → 2 hameau de bois → 3 bourg de pierre → 4 cité */
+PG.majNiveauVillage = function (v) {
+  const nbType = (t) => v.batiments.filter(b => b.type === t && (b.avancement ?? 1) >= 1).length;
+  let niveau = 1;
+  if (nbType('maison_bois') >= 2) niveau = 2;
+  if (nbType('maison_pierre') >= 1) niveau = 3;
+  if (nbType('chateau') >= 1) niveau = 4;
+  if (niveau > v.niveau) {
+    v.niveau = niveau;
+    v.rayon = 4 + niveau * 2;
+    if (niveau >= 4) v.murs = true;
+  }
+};
+
 /* Crée un royaume vide */
 PG.creerRoyaume = function (monde, especeId, opts = {}) {
   const r = {
@@ -47,8 +90,11 @@ PG.fonderVillage = function (monde, fondateur) {
   const v = {
     id: monde.nouvelleId(), royaume: royaume.id,
     x, y, nom: PG.nomVillage(fondateur.esp),
-    niveau: 1, /* 1 cabane, 2 maison, 3 ville, 4 cité */
-    batiments: [{ x, y, type: 'cabane' }],
+    niveau: 1, /* 1 campement, 2 hameau de bois, 3 bourg de pierre, 4 cité au château */
+    batiments: [
+      { x, y, type: 'feu_camp', avancement: 1 },
+      { x: x + 1, y, type: 'tente', avancement: 0 }
+    ],
     rayon: 5, hp: 100,
     ressources: { nourriture: 40, bois: 20, pierre: 5, or: 0 },
     stockArmes: 0
@@ -131,38 +177,61 @@ PG.pasVillage = function (monde, v) {
       if (carte.dans(x, y) && carte.claim(x, y) === v.royaume) { fert += PG.TERRAINS[carte.terrain[carte.idx(x, y)]].fertile; nb++; }
   const fertMoy = nb ? fert / nb : 0;
   const R = v.ressources;
-  R.nourriture += fertMoy * 1.5 * P.generosite - pop * 0.06;
+  /* les fermes achevées nourrissent le village en continu */
+  const fermes = v.batiments.filter(b => b.type === 'ferme' && (b.avancement ?? 1) >= 1).length;
+  R.nourriture += (fertMoy * 1.5 + fermes * 0.3) * P.generosite - pop * 0.06;
   R.bois += PG.rng.chance(0.3) ? 0.3 : 0;
   R.pierre += PG.rng.chance(0.15) ? 0.2 : 0;
   R.or += 0.02 * pop;
 
-  /* famine */
+  /* famine : lente (les villageois ont le temps de réagir en
+     partant chercher de la nourriture) */
   if (R.nourriture < 0) {
     R.nourriture = 0;
-    if (PG.rng.chance(0.05 * P.mortalite)) {
+    if (PG.rng.chance(0.01 * P.mortalite)) {
       const victime = PG.rng.choix(habitants);
       PG.blesser(monde, victime, 999, 'faim');
     }
   }
-  /* construction : grandit avec le bois et la population */
-  const couts = [null, { bois: 15, pierre: 0 }, { bois: 30, pierre: 10 }, { bois: 50, pierre: 25 }, { bois: 80, pierre: 50 }];
-  if (v.niveau < 4 && R.bois >= couts[v.niveau + 1].bois && R.pierre >= couts[v.niveau + 1].pierre
-      && pop >= v.niveau * 4) {
-    R.bois -= couts[v.niveau + 1].bois; R.pierre -= couts[v.niveau + 1].pierre;
-    v.niveau++;
-    v.rayon = 4 + v.niveau * 2;
-    if (v.niveau >= 4) v.murs = true;
-    PG.reclamerZone(monde, v);
-    /* ajoute un bâtiment visuel */
+  /* ---------- Construction : chantiers qui montent progressivement.
+     Chaque bâtiment a un avancement 0..1 ; il monte doucement (les
+     ressources sont consommées au fil de l'eau) et 3× plus vite
+     quand un villageois travaille dessus (b.aide, posé par l'IA). */
+  for (const b of v.batiments) {
+    if (b.avancement === undefined) b.avancement = 1;
+    if (b.avancement >= 1) { b.aide = false; continue; }
+    const cout = PG.COUT_BATIMENT[b.type];
+    if (!cout || R.bois < cout.bois * 0.02 || R.pierre < cout.pierre * 0.02) { b.aide = false; continue; }
+    const vitesse = (b.aide ? 0.012 : 0.004) * P.generosite;
+    b.avancement = Math.min(1, b.avancement + vitesse);
+    R.bois = Math.max(0, R.bois - cout.bois * vitesse);
+    R.pierre = Math.max(0, R.pierre - cout.pierre * vitesse);
+    b.aide = false;
+    if (b.avancement >= 1) PG.majNiveauVillage(v);
+  }
+
+  /* ---------- Nouveaux projets selon la population ---------- */
+  const nbType = (t) => v.batiments.filter(b => b.type === t).length;
+  const projet = (type) => {
     for (let essai = 0; essai < 12; essai++) {
       const bx = v.x + PG.rng.int(-v.rayon, v.rayon), by = v.y + PG.rng.int(-v.rayon, v.rayon);
       if (carte.dans(bx, by) && PG.TERRAINS[carte.terrain[carte.idx(bx, by)]].marchable &&
           !v.batiments.some(b => b.x === bx && b.y === by)) {
-        v.batiments.push({ x: bx, y: by, type: v.niveau >= 3 ? 'maison' : 'cabane' });
-        break;
+        v.batiments.push({ x: bx, y: by, type, avancement: 0 });
+        return true;
       }
     }
-  }
+    return false;
+  };
+  const pop2 = habitants.length;
+  if (pop2 >= nbType('tente') * 3 && nbType('tente') < 8 && R.bois >= 6) projet('tente');
+  if (pop2 >= 6 && nbType('maison_bois') < Math.floor(pop2 / 4) && nbType('maison_bois') < 10 && R.bois >= 14) projet('maison_bois');
+  if (pop2 >= 9 && nbType('ferme') < 3 && R.bois >= 10) projet('ferme');
+  if (pop2 >= 13 && nbType('maison_pierre') < Math.floor((pop2 - 8) / 3) && nbType('maison_pierre') < 8 && R.pierre >= 14) projet('maison_pierre');
+  if (pop2 >= 15 && nbType('tour') < 2 && R.pierre >= 26) projet('tour');
+  if (v.niveau >= 4 && nbType('mur') < 8 && R.pierre >= 30) projet('mur');
+  const royV = monde.royaume(v.royaume);
+  if (v.niveau >= 4 && nbType('chateau') < 1 && royV && royV.capitale === v.id && R.pierre >= 60 && R.bois >= 30) projet('chateau');
   /* fabrication d'armes : distribute aux villageois désarmés */
   if (R.bois >= 8 && R.pierre >= 4 && PG.rng.chance(0.1)) {
     R.bois -= 8; R.pierre -= 4;
@@ -172,9 +241,9 @@ PG.pasVillage = function (monde, v) {
       if (desarme) desarme.arme = PG.rng.choix(['epee', 'arc', 'lance', 'hache', 'baton']);
     }
   }
-  /* recrue : les maisons produisent des habitants si la pop est sous la capacité */
-  if (P.reproduction && pop < v.batiments.length * 4 + 2 && monde.creatures.length < P.popMax &&
-      R.nourriture > 20 && PG.rng.chance(0.05)) {
+  /* recrue : les logements achevés produisent des habitants si la pop est sous la capacité */
+  if (P.reproduction && pop < PG.capaciteVillage(v) + 2 && monde.creatures.length < P.popMax &&
+      R.nourriture > 12 && PG.rng.chance(0.05)) {
     const royaume = monde.royaume(v.royaume);
     const bebe = PG.creerCreature(monde, royaume ? royaume.espece : 'humain', v.x, v.y, { age: 0 });
     if (bebe) { bebe.royaume = v.royaume; bebe.village = v.id; monde.stats.naissances++; }

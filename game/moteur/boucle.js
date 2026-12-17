@@ -26,7 +26,7 @@ PG.Boucle = {
           PG.traiterTNT(PG.monde);
         }
       }
-      if (PG.Globe.actif) PG.Globe.dessiner();
+      if (PG.Vue3D && PG.Vue3D.actif) PG.Vue3D.rendre(dt);
       else PG.Rendu.dessiner();
       /* minimap et stats : rafraîchissement throttlé */
       if (t - this.dernierRenduMinimap > 500) { this.dernierRenduMinimap = t; PG.dessinerMinimap(); }
