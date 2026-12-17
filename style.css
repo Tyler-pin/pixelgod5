@@ -1,0 +1,314 @@
+/* ============================================================
+   PixelGod — Feuille de style (refonte : thème sombre "divin",
+   interface claire, cartes illustrées, boutons avec dessins)
+   ============================================================ */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --fond: #0b0d14;
+  --panneau: rgba(16, 18, 30, 0.92);
+  --panneau-solide: #14162a;
+  --carte: #1b1e33;
+  --carte-survol: #242845;
+  --bord: #2c3050;
+  --bord-clair: #3c4268;
+  --texte: #eceaf4;
+  --texte-2: #9fa0b8;
+  --accent: #e8b83a;
+  --accent-fonce: #a8832a;
+  --vert: #6cc464;
+  --rouge: #e05a5a;
+}
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: var(--fond);
+  color: var(--texte);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 14px;
+}
+
+/* Les petites icônes d'interface restent nettes ; le monde, lui,
+   est rendu lissé (plus aucun effet « gros pixels ») */
+img.ico-img {
+  image-rendering: pixelated;
+}
+
+/* ---------- Vue du monde ---------- */
+#jeu {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  cursor: crosshair;
+}
+
+/* ---------- Barre supérieure ---------- */
+#barre-haut {
+  position: absolute; top: 0; left: 0; right: 0;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 7px 14px;
+  background: var(--panneau);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--bord);
+  z-index: 20;
+}
+#barre-info { color: var(--texte-2); font-size: 13px; }
+#barre-info b { color: var(--accent); }
+.boutons-haut { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn-haut {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--carte); color: var(--texte);
+  border: 1px solid var(--bord); border-radius: 8px;
+  padding: 6px 11px; cursor: pointer; font-size: 13px;
+  transition: background 0.12s, border-color 0.12s;
+}
+.btn-haut:hover { background: var(--carte-survol); border-color: var(--bord-clair); }
+.btn-haut.actif { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 8px rgba(232, 184, 58, 0.25); }
+.btn-haut img.ico-img { display: block; }
+
+/* ---------- Dock des pouvoirs (bas) ---------- */
+#barre-bas {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  bottom: 0; width: min(1100px, calc(100vw - 20px));
+  background: var(--panneau);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--bord); border-bottom: none;
+  border-radius: 14px 14px 0 0;
+  z-index: 20;
+  padding: 8px 14px 12px;
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.45);
+}
+#notifications {
+  position: absolute; bottom: 100%; right: 0;
+  display: flex; flex-direction: column; gap: 6px; align-items: flex-end;
+  pointer-events: none; margin-bottom: 8px;
+}
+.notification {
+  background: var(--panneau-solide); border: 1px solid var(--accent);
+  border-radius: 10px; padding: 8px 14px; font-size: 13px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  animation: apparition 0.22s ease-out;
+  max-width: 420px;
+}
+@keyframes apparition { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Rangée d'onglets du dock */
+.onglets { display: flex; gap: 4px; margin-bottom: 8px; flex-wrap: wrap; }
+.onglet {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: transparent; color: var(--texte-2);
+  border: 1px solid transparent; border-radius: 9px;
+  padding: 7px 13px; cursor: pointer; font-size: 13px; font-weight: 600;
+  transition: background 0.12s, color 0.12s;
+}
+.onglet:hover { background: var(--carte); color: var(--texte); }
+.onglet.actif {
+  background: var(--carte); color: var(--accent);
+  border-color: var(--bord-clair);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+/* Options courantes : outil actif + pinceau + quantité */
+.options-outil {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 28px; margin-bottom: 8px; font-size: 13px;
+  flex-wrap: wrap;
+}
+.outil-nom { color: var(--accent); font-weight: 600; }
+.val-pinceau { color: var(--texte); min-width: 26px; text-align: right; font-variant-numeric: tabular-nums; }
+.options-outil input[type="range"] { width: 200px; accent-color: var(--accent); }
+.separateur { border-left: 1px solid var(--bord); padding-left: 12px; }
+
+/* Zone de contenu : cartes d'outils + sous-grilles */
+.outils-grille, .sous-grille {
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch;
+}
+/* Grilles d'espèces et de terrains : une rangée horizontale en bas
+   de l'écran, défilement latéral */
+.sous-grille {
+  width: 100%;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 2px 4px;
+}
+.outil {
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  gap: 5px; min-width: 86px; max-width: 118px;
+  background: var(--carte); color: var(--texte);
+  border: 1px solid var(--bord); border-radius: 10px;
+  padding: 9px 8px 7px; cursor: pointer; font-size: 12px; line-height: 1.25;
+  text-align: center;
+  transition: background 0.12s, border-color 0.12s, transform 0.08s;
+}
+.outil:hover { background: var(--carte-survol); border-color: var(--bord-clair); transform: translateY(-1px); }
+.outil.actif {
+  border-color: var(--accent); color: var(--accent);
+  background: rgba(232, 184, 58, 0.08);
+  box-shadow: 0 0 10px rgba(232, 184, 58, 0.2);
+}
+.outil img.ico-img { display: block; }
+
+/* Cartes de terrains (pinceau de terrain) */
+.carte-terrain {
+  display: inline-flex; flex-direction: column; align-items: center; gap: 4px;
+  min-width: 84px; max-width: 118px;
+  background: var(--carte); color: var(--texte);
+  border: 1px solid var(--bord); border-radius: 10px;
+  padding: 8px 7px 6px; cursor: pointer; font-size: 11.5px; text-align: center;
+  transition: background 0.12s, border-color 0.12s;
+}
+.carte-terrain:hover { background: var(--carte-survol); }
+.carte-terrain.actif { border-color: var(--accent); box-shadow: 0 0 8px rgba(232, 184, 58, 0.25); }
+.carte-terrain img.ico-img { border-radius: 6px; }
+
+/* Cartes d'espèces (sprites pixel) */
+.carte-espece {
+  display: inline-flex; flex-direction: column; align-items: center; gap: 4px;
+  min-width: 92px; max-width: 118px;
+  background: var(--carte); color: var(--texte);
+  border: 1px solid var(--bord); border-radius: 10px;
+  padding: 8px 7px 6px; cursor: pointer; font-size: 11.5px; text-align: center;
+  transition: background 0.12s, border-color 0.12s;
+}
+.carte-espece:hover { background: var(--carte-survol); transform: translateY(-1px); }
+.carte-espece.actif { border-color: var(--accent); background: rgba(232, 184, 58, 0.08); }
+.carte-espece img.ico-img { display: block; }
+
+/* Boutons de quantité (×1 ×10 ×100) */
+.groupe-quantite { display: inline-flex; gap: 4px; }
+.btn-quantite {
+  background: var(--carte); color: var(--texte-2);
+  border: 1px solid var(--bord); border-radius: 8px;
+  padding: 5px 10px; cursor: pointer; font-size: 12px;
+}
+.btn-quantite:hover { background: var(--carte-survol); }
+.btn-quantite.actif { color: var(--accent); border-color: var(--accent); }
+.indice { color: var(--texte-2); font-size: 12px; }
+.liste-eres {
+  font-size: 12px; color: var(--texte-2); line-height: 1.55;
+  width: 100%; padding: 8px 2px 2px;
+}
+.liste-eres b { color: var(--accent); }
+select, .sel-terrain {
+  background: var(--carte); color: var(--texte);
+  border: 1px solid var(--bord); border-radius: 8px;
+  padding: 5px 8px; font-size: 13px;
+}
+
+/* ---------- Minimap ---------- */
+#minimap {
+  position: absolute; right: 10px; bottom: 216px;
+  border: 1px solid var(--bord-clair); border-radius: 8px;
+  z-index: 15; cursor: pointer;
+  image-rendering: pixelated;
+  background: #000;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+/* ---------- Panneaux latéraux ---------- */
+#panneau-stats, #inspecteur {
+  position: absolute; top: 52px; left: 10px;
+  width: 330px; max-height: calc(100% - 250px);
+  background: var(--panneau);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--bord);
+  border-radius: 12px; z-index: 18;
+  display: none; flex-direction: column; overflow: hidden;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+#panneau-stats.ouvert, #inspecteur.ouvert { display: flex; }
+.panneau-titre, .insp-titre {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 9px 13px; background: var(--panneau-solide);
+  border-bottom: 1px solid var(--bord);
+  font-weight: 600; font-size: 13px;
+}
+#stats-corps, .insp-corps { padding: 10px 13px; overflow-y: auto; }
+.fermer {
+  background: none; border: none; color: var(--texte-2);
+  cursor: pointer; font-size: 13px;
+}
+.fermer:hover { color: var(--rouge); }
+.insp-info { color: var(--texte-2); font-size: 12.5px; line-height: 1.55; margin-bottom: 8px; }
+.pastille {
+  display: inline-block; width: 10px; height: 10px;
+  border-radius: 3px; margin-right: 6px; vertical-align: middle;
+}
+.table-stats { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.table-stats td, .table-stats th { padding: 4px 6px; text-align: left; }
+.table-stats thead th { color: var(--texte-2); font-weight: 600; border-bottom: 1px solid var(--bord); }
+#panneau-stats h3 { font-size: 12.5px; color: var(--accent); margin: 10px 0 6px; }
+
+/* ---------- Champs de formulaire ---------- */
+.champ {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; margin: 7px 0; font-size: 13px;
+}
+.champ > span { flex: 1; }
+.champ input[type="number"], .champ input[type="text"] {
+  background: var(--carte); color: var(--texte);
+  border: 1px solid var(--bord); border-radius: 8px;
+  padding: 5px 8px; width: 110px;
+}
+.champ input[type="range"] { width: 140px; accent-color: var(--accent); }
+.bascule input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); }
+.mini-nombre { width: 60px !important; }
+
+/* ---------- Boutons d'action ---------- */
+.grille-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.btn-action {
+  background: var(--carte); color: var(--texte);
+  border: 1px solid var(--bord); border-radius: 8px;
+  padding: 7px 11px; cursor: pointer; font-size: 12.5px;
+  transition: background 0.12s, border-color 0.12s;
+}
+.btn-action:hover { background: var(--carte-survol); }
+.btn-action.or { border-color: var(--accent); color: var(--accent); }
+.btn-action.rouge { border-color: var(--rouge); color: var(--rouge); }
+.btn-action.avert { border-color: #e09040; color: #e09040; }
+
+/* ---------- Modales ---------- */
+.modale {
+  position: fixed; inset: 0; z-index: 40;
+  background: rgba(4, 5, 10, 0.72);
+  display: none; align-items: center; justify-content: center;
+}
+.modale.ouvert { display: flex; }
+.modale-boite {
+  width: 580px; max-width: 94vw; max-height: 86vh;
+  background: var(--panneau-solide); border: 1px solid var(--bord-clair);
+  border-radius: 14px; display: flex; flex-direction: column; overflow: hidden;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+}
+.modale-boite.large { width: 880px; }
+.modale-titre {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 12px 16px; background: var(--panneau-solide);
+  font-weight: 700; border-bottom: 1px solid var(--bord);
+}
+.modale-titre span:first-child { display: inline-flex; align-items: center; gap: 8px; }
+.corps { padding: 14px 16px; }
+.corps.defile { overflow-y: auto; }
+.corps h3 { color: var(--accent); font-size: 14px; margin: 14px 0 8px; }
+.corps h3:first-child { margin-top: 0; }
+.ligne-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ligne-form select, .ligne-form input {
+  background: var(--carte); color: var(--texte);
+  border: 1px solid var(--bord); border-radius: 8px; padding: 5px 8px;
+}
+.ligne-form input[type="text"] { width: 200px; }
+.ligne-form .champ.bascule { margin: 0; }
+
+/* ---------- Éditeur de relations ---------- */
+.relations-outils { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.relations-table { max-height: 46vh; overflow-y: auto; border: 1px solid var(--bord); border-radius: 10px; }
+.rel-slider { width: 160px; accent-color: var(--accent); }
+.rel-val { width: 40px; text-align: center; color: var(--accent); }
+.rel-etat { font-size: 12px; color: var(--texte-2); white-space: nowrap; }
+
+/* ---------- Barres de défilement discrètes ---------- */
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--bord-clair); border-radius: 5px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent-fonce); }
